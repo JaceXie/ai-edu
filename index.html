@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智閱 — AI 批改與學情分析平台</title>
+  <meta name="description" content="專為香港中小學而設的 AI 自動批改平台，幫老師省 70% 批改時間，用數據驅動教學決策。">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Noto Sans HK"', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e3a5f', 900: '#0f1d33' },
+            accent: { 400: '#facc15', 500: '#eab308' },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .gradient-hero { background: linear-gradient(135deg, #0f1d33 0%, #1e3a5f 50%, #1d4ed8 100%); }
+    .gradient-cta { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+    .card-hover { transition: transform 0.3s, box-shadow 0.3s; }
+    .card-hover:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,0,0,0.12); }
+    .fade-up { opacity: 0; transform: translateY(30px); transition: opacity 0.7s, transform 0.7s; }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+    .stat-number { font-variant-numeric: tabular-nums; }
+    .float-anim { animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .pulse-ring { animation: pulse-ring 2s ease-out infinite; }
+    @keyframes pulse-ring { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.5); opacity: 0; } }
+    .marquee { animation: marquee 20s linear infinite; }
+    @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .glow { box-shadow: 0 0 40px rgba(59,130,246,0.3); }
+    .step-line::after { content:''; position:absolute; left:50%; top:100%; width:2px; height:40px; background:linear-gradient(to bottom, #3b82f6, transparent); }
+    .comparison-before { background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); }
+    .comparison-after { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+  </style>
+</head>
+<body class="font-sans text-gray-800 bg-white antialiased">
+
+  <!-- ==================== NAV ==================== -->
+  <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-100 transition-all" id="nav">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl gradient-cta flex items-center justify-center">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <span class="text-xl font-bold text-brand-800">智閱</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
+        <a href="#pain" class="hover:text-brand-600 transition">痛點</a>
+        <a href="#features" class="hover:text-brand-600 transition">功能</a>
+        <a href="#demo" class="hover:text-brand-600 transition">演示</a>
+        <a href="#pricing" class="hover:text-brand-600 transition">方案</a>
+        <a href="#contact" class="px-5 py-2 rounded-full gradient-cta text-white hover:opacity-90 transition">預約示範</a>
+      </div>
+      <button class="md:hidden text-gray-700" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+    <div id="mobile-menu" class="hidden md:hidden px-6 pb-4 space-y-3 text-sm font-medium">
+      <a href="#pain" class="block text-gray-600">痛點</a>
+      <a href="#features" class="block text-gray-600">功能</a>
+      <a href="#demo" class="block text-gray-600">演示</a>
+      <a href="#pricing" class="block text-gray-600">方案</a>
+      <a href="#contact" class="block text-brand-600 font-bold">預約示範 →</a>
+    </div>
+  </nav>
+
+  <!-- ==================== HERO ==================== -->
+  <section class="gradient-hero min-h-screen flex items-center pt-16 relative overflow-hidden">
+    <!-- Background decorations -->
+    <div class="absolute inset-0 overflow-hidden">
+      <div class="absolute -top-20 -right-20 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
+      <div class="absolute bottom-20 -left-20 w-80 h-80 bg-blue-400/10 rounded-full blur-3xl"></div>
+    </div>
+    <div class="max-w-6xl mx-auto px-6 py-20 md:py-0 relative z-10">
+      <div class="grid md:grid-cols-2 gap-12 items-center">
+        <div>
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 rounded-full text-blue-200 text-sm font-medium mb-6 backdrop-blur">
+            <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+            專為香港中小學而設
+          </div>
+          <h1 class="text-4xl md:text-5xl lg:text-6xl font-black text-white leading-tight mb-6">
+            AI 幫你批改<br>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-cyan-300">你專注教學</span>
+          </h1>
+          <p class="text-lg md:text-xl text-blue-100/80 leading-relaxed mb-8 max-w-lg">
+            老師每週花 <strong class="text-white">10+ 小時</strong>批改作業。<br>
+            智閱用 AI 在 30 秒完成初批，自動生成個性化評語，<br>
+            還能幫學校用數據看清每個學生的進步軌跡。
+          </p>
+          <div class="flex flex-wrap gap-4 mb-10">
+            <a href="#contact" class="px-8 py-4 bg-white text-brand-700 font-bold rounded-full text-lg hover:bg-blue-50 transition shadow-lg shadow-black/20">
+              預約示範 →
+            </a>
+            <a href="#demo" class="px-8 py-4 border-2 border-white/30 text-white font-medium rounded-full text-lg hover:bg-white/10 transition">
+              觀看演示
+            </a>
+          </div>
+          <div class="flex items-center gap-6 text-blue-200/70 text-sm">
+            <span class="flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+              對齊 DSE/TSA 評分標準
+            </span>
+            <span class="flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+              數據留港合規
+            </span>
+            <span class="flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+              老師全程把關
+            </span>
+          </div>
+        </div>
+        <!-- Hero visual: mock grading card -->
+        <div class="hidden md:block">
+          <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-6 border border-white/20 glow float-anim">
+            <div class="bg-white rounded-2xl p-5 shadow-xl mb-4">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full">中文作文 · P5</span>
+                <span class="text-xs text-gray-400">3 秒前完成批改</span>
+              </div>
+              <div class="space-y-2 text-sm text-gray-600 mb-4">
+                <p>「我最<span class="bg-yellow-100 px-1 rounded">敬</span><span class="text-red-500 text-xs ml-1">→ 尊敬</span>的人是我的婆婆。每次放學回家，她都會<span class="bg-green-100 px-1 rounded">笑瞇瞇地</span>問我今天開不開心⋯」</p>
+              </div>
+              <div class="grid grid-cols-4 gap-2 mb-4">
+                <div class="text-center p-2 bg-blue-50 rounded-lg">
+                  <div class="text-lg font-bold text-brand-600">8</div>
+                  <div class="text-xs text-gray-500">內容</div>
+                </div>
+                <div class="text-center p-2 bg-blue-50 rounded-lg">
+                  <div class="text-lg font-bold text-brand-600">7</div>
+                  <div class="text-xs text-gray-500">組織</div>
+                </div>
+                <div class="text-center p-2 bg-blue-50 rounded-lg">
+                  <div class="text-lg font-bold text-brand-600">7</div>
+                  <div class="text-xs text-gray-500">語言</div>
+                </div>
+                <div class="text-center p-2 bg-blue-50 rounded-lg">
+                  <div class="text-lg font-bold text-brand-600">6</div>
+                  <div class="text-xs text-gray-500">書寫</div>
+                </div>
+              </div>
+              <div class="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl p-3 text-sm text-gray-700">
+                <p class="font-medium text-brand-700 mb-1">💬 AI 評語</p>
+                <p class="leading-relaxed text-xs">文章以婆婆為主題，感情真摯。建議在第二段加入具體事例（如一起煮飯的場景），令人物形象更立體。注意「敬」字用法，可改為「尊敬」更恰當。</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between px-2">
+              <span class="text-green-300 text-sm font-medium">✓ AI 批改完成</span>
+              <button class="px-4 py-1.5 bg-white text-brand-700 text-sm font-bold rounded-full">老師確認發佈</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SOCIAL PROOF TICKER ==================== -->
+  <section class="bg-brand-50 py-4 overflow-hidden border-b border-blue-100">
+    <div class="flex whitespace-nowrap marquee">
+      <div class="flex items-center gap-12 px-6 text-sm text-brand-600/70 font-medium">
+        <span>📊 支援中文、英文、數學、通識等多科批改</span>
+        <span>·</span>
+        <span>🏫 已有學校完成試點測試</span>
+        <span>·</span>
+        <span>🔒 數據全程加密，留港存儲</span>
+        <span>·</span>
+        <span>📱 支援手機拍照上傳紙質作業</span>
+        <span>·</span>
+        <span>🎯 對齊 DSE / TSA 官方評分準則</span>
+        <span>·</span>
+        <span>📊 支援中文、英文、數學、通識等多科批改</span>
+        <span>·</span>
+        <span>🏫 已有學校完成試點測試</span>
+        <span>·</span>
+        <span>🔒 數據全程加密，留港存儲</span>
+        <span>·</span>
+        <span>📱 支援手機拍照上傳紙質作業</span>
+        <span>·</span>
+        <span>🎯 對齊 DSE / TSA 官方評分準則</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STATS ==================== -->
+  <section class="py-16 bg-white">
+    <div class="max-w-5xl mx-auto px-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div class="fade-up">
+          <div class="text-4xl md:text-5xl font-black text-brand-600 stat-number" data-target="30">30</div>
+          <div class="text-lg text-gray-400 font-medium">秒</div>
+          <div class="text-sm text-gray-500 mt-1">AI 完成一份批改</div>
+        </div>
+        <div class="fade-up" style="transition-delay:0.1s">
+          <div class="text-4xl md:text-5xl font-black text-brand-600 stat-number">70%</div>
+          <div class="text-lg text-gray-400 font-medium">時間</div>
+          <div class="text-sm text-gray-500 mt-1">老師節省的批改時間</div>
+        </div>
+        <div class="fade-up" style="transition-delay:0.2s">
+          <div class="text-4xl md:text-5xl font-black text-brand-600 stat-number">>85%</div>
+          <div class="text-lg text-gray-400 font-medium">準確率</div>
+          <div class="text-sm text-gray-500 mt-1">AI 評分與老師一致</div>
+        </div>
+        <div class="fade-up" style="transition-delay:0.3s">
+          <div class="text-4xl md:text-5xl font-black text-brand-600 stat-number">100%</div>
+          <div class="text-lg text-gray-400 font-medium">合規</div>
+          <div class="text-sm text-gray-500 mt-1">數據留港 · PDPO 合規</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAIN POINTS ==================== -->
+  <section id="pain" class="py-20 bg-gray-50">
+    <div class="max-w-6xl mx-auto px-6">
+      <div class="text-center mb-16 fade-up">
+        <span class="text-sm font-bold text-brand-600 bg-brand-100 px-4 py-1.5 rounded-full">現狀與痛點</span>
+        <h2 class="text-3xl md:text-4xl font-black mt-6 mb-4">老師的時間，不應該花在重複批改上</h2>
+        <p class="text-gray-500 text-lg max-w-2xl mx-auto">每一分鐘花在批改的時間，都是從備課、輔導和休息中搶來的。</p>
+      </div>
+
+      <!-- Before vs After -->
+      <div class="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <div class="comparison-before rounded-2xl p-8 fade-up">
+          <div class="text-red-400 font-bold text-sm mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            沒有智閱
+          </div>
+          <ul class="space-y-4">
+            <li class="flex gap-3">
+              <span class="text-red-300 mt-1 shrink-0">✗</span>
+              <div>
+                <span class="font-bold text-gray-800">每週 10+ 小時批改</span>
+                <p class="text-sm text-gray-500 mt-0.5">140 份作文 × 每份 10 分鐘 = 23 小時</p>
+              </div>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-red-300 mt-1 shrink-0">✗</span>
+              <div>
+                <span class="font-bold text-gray-800">評語質量參差</span>
+                <p class="text-sm text-gray-500 mt-0.5">批到第 80 份時只剩「尚可」「加油」</p>
+              </div>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-red-300 mt-1 shrink-0">✗</span>
+              <div>
+                <span class="font-bold text-gray-800">學情分析靠直覺</span>
+                <p class="text-sm text-gray-500 mt-0.5">「感覺這班比較弱」但拿不出數據</p>
+              </div>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-red-300 mt-1 shrink-0">✗</span>
+              <div>
+                <span class="font-bold text-gray-800">教育局報告手動拼</span>
+                <p class="text-sm text-gray-500 mt-0.5">每學期花數天整理「AI 輔助教學」成效文檔</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+        <div class="comparison-after rounded-2xl p-8 fade-up" style="transition-delay:0.15s">
+          <div class="text-brand-600 font-bold text-sm mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            使用智閱之後
+          </div>
+          <ul class="space-y-4">
+            <li class="flex gap-3">
+              <span class="text-brand-500 mt-1 shrink-0">✓</span>
+              <div>
+                <span class="font-bold text-gray-800">批改時間減少 70%</span>
+                <p class="text-sm text-gray-500 mt-0.5">AI 30 秒出初批，老師只需審核微調</p>
+              </div>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-brand-500 mt-1 shrink-0">✓</span>
+              <div>
+                <span class="font-bold text-gray-800">每份作業都有個性化評語</span>
+                <p class="text-sm text-gray-500 mt-0.5">200-300 字鼓勵式評語 + 具體改進建議</p>
+              </div>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-brand-500 mt-1 shrink-0">✓</span>
+              <div>
+                <span class="font-bold text-gray-800">數據驅動教學決策</span>
+                <p class="text-sm text-gray-500 mt-0.5">知識點掌握熱力圖、班級對比、趨勢預測</p>
+              </div>
+            </li>
+            <li class="flex gap-3">
+              <span class="text-brand-500 mt-1 shrink-0">✓</span>
+              <div>
+                <span class="font-bold text-gray-800">政策合規報告一鍵生成</span>
+                <p class="text-sm text-gray-500 mt-0.5">自動整理 AI 教學成效數據，直接交教育局</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HOW IT WORKS ==================== -->
+  <section id="demo" class="py-20 bg-white">
+    <div class="max-w-6xl mx-auto px-6">
+      <div class="text-center mb-16 fade-up">
+        <span class="text-sm font-bold text-brand-600 bg-brand-100 px-4 py-1.5 rounded-full">使用流程</span>
+        <h2 class="text-3xl md:text-4xl font-black mt-6 mb-4">三步完成批改，就是這麼簡單</h2>
+        <p class="text-gray-500 text-lg">老師唯一要做的，是最後按一下「確認」。</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-8">
+        <!-- Step 1 -->
+        <div class="text-center fade-up">
+          <div class="w-20 h-20 mx-auto mb-6 rounded-2xl gradient-cta flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <svg class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <div class="text-brand-600 font-black text-5xl mb-2 opacity-10">01</div>
+          <h3 class="text-xl font-bold mb-2">拍照上傳</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">手機拍攝紙質作業，或直接上傳電子文檔。<br>支援繁體中文 + 英文手寫 OCR 識別。</p>
+        </div>
+        <!-- Step 2 -->
+        <div class="text-center fade-up" style="transition-delay:0.15s">
+          <div class="w-20 h-20 mx-auto mb-6 rounded-2xl gradient-cta flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <svg class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>
+          </div>
+          <div class="text-brand-600 font-black text-5xl mb-2 opacity-10">02</div>
+          <h3 class="text-xl font-bold mb-2">AI 智能批改</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">30 秒內完成評分 + 逐句批注 + 個性化評語。<br>嚴格對齊 DSE/TSA 評分準則。</p>
+        </div>
+        <!-- Step 3 -->
+        <div class="text-center fade-up" style="transition-delay:0.3s">
+          <div class="w-20 h-20 mx-auto mb-6 rounded-2xl gradient-cta flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <svg class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.745 3.745 0 011.043 3.296A3.745 3.745 0 0121 12z"/></svg>
+          </div>
+          <div class="text-brand-600 font-black text-5xl mb-2 opacity-10">03</div>
+          <h3 class="text-xl font-bold mb-2">老師審核發佈</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">一鍵查看 AI 結果，可修改任何評分和評語。<br>確認後直接發佈給學生。老師始終擁有最終決定權。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FEATURES ==================== -->
+  <section id="features" class="py-20 bg-gray-50">
+    <div class="max-w-6xl mx-auto px-6">
+      <div class="text-center mb-16 fade-up">
+        <span class="text-sm font-bold text-brand-600 bg-brand-100 px-4 py-1.5 rounded-full">核心功能</span>
+        <h2 class="text-3xl md:text-4xl font-black mt-6 mb-4">不只是批改，更是教學決策引擎</h2>
+        <p class="text-gray-500 text-lg max-w-2xl mx-auto">從一份作業到全校學情，智閱幫你看見數據背後的故事。</p>
+      </div>
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Feature 1 -->
+        <div class="bg-white rounded-2xl p-7 card-hover fade-up">
+          <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </div>
+          <h3 class="font-bold text-lg mb-2">作文 AI 批改</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">中文 + 英文作文，四維度評分（內容、組織、語言、書寫），逐句批注，200-300 字個性化評語，附範文段落推薦。</p>
+        </div>
+        <!-- Feature 2 -->
+        <div class="bg-white rounded-2xl p-7 card-hover fade-up" style="transition-delay:0.1s">
+          <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="font-bold text-lg mb-2">客觀題自動批改</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">選擇題、填充題、配對題、排序題，老師上傳答案 key 即可自動批改，支援紙質卷 OCR 掃描。</p>
+        </div>
+        <!-- Feature 3 -->
+        <div class="bg-white rounded-2xl p-7 card-hover fade-up" style="transition-delay:0.2s">
+          <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+          </div>
+          <h3 class="font-bold text-lg mb-2">學情儀表板</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">學生個人成績趨勢、知識點掌握雷達圖、班級熱力圖，AI 自動生成學習建議和教學調整方案。</p>
+        </div>
+        <!-- Feature 4 -->
+        <div class="bg-white rounded-2xl p-7 card-hover fade-up" style="transition-delay:0.1s">
+          <div class="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <h3 class="font-bold text-lg mb-2">手寫 OCR 識別</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">繁體中文 + 英文手寫識別。學生交紙質作業，老師手機拍照上傳，自動數碼化 + 批改。這是真正落地的關鍵。</p>
+        </div>
+        <!-- Feature 5 -->
+        <div class="bg-white rounded-2xl p-7 card-hover fade-up" style="transition-delay:0.2s">
+          <div class="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </div>
+          <h3 class="font-bold text-lg mb-2">政策合規報告</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">一鍵生成教育局要求的「AI 輔助教學」成效文檔，自動整理使用數據、教學案例，幫學校輕鬆應對視學。</p>
+        </div>
+        <!-- Feature 6 -->
+        <div class="bg-white rounded-2xl p-7 card-hover fade-up" style="transition-delay:0.3s">
+          <div class="w-12 h-12 rounded-xl bg-cyan-100 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-cyan-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <h3 class="font-bold text-lg mb-2">智能出題助手</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">輸入課題和知識點，AI 自動生成不同難度的題目，嚴格對齊香港課綱。題庫越用越豐富。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOR PRINCIPALS ==================== -->
+  <section class="py-20 bg-white">
+    <div class="max-w-6xl mx-auto px-6">
+      <div class="grid md:grid-cols-2 gap-16 items-center">
+        <div class="fade-up">
+          <span class="text-sm font-bold text-brand-600 bg-brand-100 px-4 py-1.5 rounded-full">校長專區</span>
+          <h2 class="text-3xl md:text-4xl font-black mt-6 mb-6">給校長的三個理由</h2>
+          <div class="space-y-6">
+            <div class="flex gap-4">
+              <div class="w-10 h-10 shrink-0 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold">1</div>
+              <div>
+                <h4 class="font-bold text-lg">善用政府 50 萬撥款</h4>
+                <p class="text-gray-500 text-sm mt-1">平台訂閱 + 硬件 + 培訓一站式方案，幫學校把撥款花在刀刃上，還能留下可量化的教學成效數據。</p>
+              </div>
+            </div>
+            <div class="flex gap-4">
+              <div class="w-10 h-10 shrink-0 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold">2</div>
+              <div>
+                <h4 class="font-bold text-lg">讓老師回歸教學本質</h4>
+                <p class="text-gray-500 text-sm mt-1">批改時間減少 70%，老師有更多精力備課、做個別輔導、設計更好的教學活動。降低 burnout，提升留任率。</p>
+              </div>
+            </div>
+            <div class="flex gap-4">
+              <div class="w-10 h-10 shrink-0 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold">3</div>
+              <div>
+                <h4 class="font-bold text-lg">教育局視學無憂</h4>
+                <p class="text-gray-500 text-sm mt-1">自動生成符合政策要求的 AI 教學成效報告，數據合規、使用透明、老師全程把關——每一項都經得起檢視。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="fade-up" style="transition-delay:0.2s">
+          <!-- Dashboard mockup -->
+          <div class="bg-gray-50 rounded-2xl p-6 border border-gray-200">
+            <div class="flex items-center gap-2 mb-4">
+              <div class="w-3 h-3 rounded-full bg-red-400"></div>
+              <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+              <div class="w-3 h-3 rounded-full bg-green-400"></div>
+              <span class="text-xs text-gray-400 ml-2">智閱 — 校長儀表板</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+              <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+                <div class="text-2xl font-black text-brand-600">92%</div>
+                <div class="text-xs text-gray-500">教師使用率</div>
+              </div>
+              <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+                <div class="text-2xl font-black text-green-600">↑12%</div>
+                <div class="text-xs text-gray-500">平均分提升</div>
+              </div>
+              <div class="bg-white rounded-xl p-3 text-center border border-gray-100">
+                <div class="text-2xl font-black text-purple-600">3,847</div>
+                <div class="text-xs text-gray-500">已批改作業</div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 mb-3">
+              <div class="text-xs font-medium text-gray-500 mb-3">各科知識點達標率</div>
+              <div class="space-y-2">
+                <div>
+                  <div class="flex justify-between text-xs mb-1"><span class="text-gray-700">中文 · 議論文寫作</span><span class="text-brand-600 font-bold">78%</span></div>
+                  <div class="w-full bg-gray-100 rounded-full h-2"><div class="bg-brand-500 h-2 rounded-full" style="width:78%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1"><span class="text-gray-700">English · Essay Writing</span><span class="text-brand-600 font-bold">72%</span></div>
+                  <div class="w-full bg-gray-100 rounded-full h-2"><div class="bg-brand-500 h-2 rounded-full" style="width:72%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1"><span class="text-gray-700">數學 · 代數方程</span><span class="text-green-600 font-bold">85%</span></div>
+                  <div class="w-full bg-gray-100 rounded-full h-2"><div class="bg-green-500 h-2 rounded-full" style="width:85%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1"><span class="text-gray-700">通識 · 批判思考</span><span class="text-orange-500 font-bold">61%</span></div>
+                  <div class="w-full bg-gray-100 rounded-full h-2"><div class="bg-orange-400 h-2 rounded-full" style="width:61%"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-blue-50 rounded-xl p-3 border border-blue-100">
+              <p class="text-xs text-brand-700">🤖 <strong>AI 建議：</strong>3B 班在「批判思考」維度明顯弱於其他班，建議安排專項複習。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TESTIMONIAL ==================== -->
+  <section class="py-20 gradient-hero text-white">
+    <div class="max-w-4xl mx-auto px-6 text-center fade-up">
+      <svg class="w-12 h-12 mx-auto mb-6 text-blue-300/40" fill="currentColor" viewBox="0 0 24 24"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/></svg>
+      <blockquote class="text-2xl md:text-3xl font-bold leading-relaxed mb-8">
+        以前我們科組六個老師，每個週末都在批作文。<br>
+        用了智閱之後，真的可以把時間<br>還給備課和學生輔導。
+      </blockquote>
+      <div class="flex items-center justify-center gap-4">
+        <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-lg font-bold">陳</div>
+        <div class="text-left">
+          <div class="font-bold">陳老師</div>
+          <div class="text-blue-200 text-sm">中文科科主任 · 某津貼中學</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PRICING ==================== -->
+  <section id="pricing" class="py-20 bg-gray-50">
+    <div class="max-w-6xl mx-auto px-6">
+      <div class="text-center mb-16 fade-up">
+        <span class="text-sm font-bold text-brand-600 bg-brand-100 px-4 py-1.5 rounded-full">訂閱方案</span>
+        <h2 class="text-3xl md:text-4xl font-black mt-6 mb-4">靈活方案，適合不同規模學校</h2>
+        <p class="text-gray-500 text-lg">所有方案均可用政府 50 萬撥款支付</p>
+      </div>
+      <div class="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <!-- Standard -->
+        <div class="bg-white rounded-2xl p-8 border border-gray-200 card-hover fade-up">
+          <div class="text-sm font-bold text-gray-400 mb-2">標準版</div>
+          <div class="flex items-baseline gap-1 mb-1">
+            <span class="text-4xl font-black text-gray-800">$98,000</span>
+            <span class="text-gray-400 text-sm">/年</span>
+          </div>
+          <p class="text-sm text-gray-500 mb-6">輕量起步，核心批改功能齊全</p>
+          <hr class="mb-6">
+          <ul class="space-y-3 text-sm text-gray-600 mb-8">
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 中文 + 英文科目</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 最多 50 位老師</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 作文 + 客觀題批改</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 基礎學情儀表板</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 手寫 OCR 識別</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg><span class="text-gray-400"> 家長端 · 到校培訓 · API</span></li>
+          </ul>
+          <a href="#contact" class="block text-center py-3 rounded-full border-2 border-brand-600 text-brand-600 font-bold hover:bg-brand-50 transition">預約示範</a>
+        </div>
+        <!-- Pro (recommended) -->
+        <div class="bg-white rounded-2xl p-8 border-2 border-brand-600 card-hover fade-up relative" style="transition-delay:0.1s">
+          <div class="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-brand-600 text-white text-xs font-bold rounded-full">推薦方案</div>
+          <div class="text-sm font-bold text-brand-600 mb-2">旗艦版</div>
+          <div class="flex items-baseline gap-1 mb-1">
+            <span class="text-4xl font-black text-gray-800">$188,000</span>
+            <span class="text-gray-400 text-sm">/年</span>
+          </div>
+          <p class="text-sm text-gray-500 mb-6">全科覆蓋 + 專屬支援 + 合規報告</p>
+          <hr class="mb-6">
+          <ul class="space-y-3 text-sm text-gray-600 mb-8">
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> <strong>全科目</strong>支援（含數學、通識）</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> <strong>不限</strong>老師人數</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 作文 + 客觀題 + 主觀題批改</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 高級學情分析 + 智能出題</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 家長端 + 政策合規報告自動生成</li>
+            <li class="flex gap-2"><svg class="w-5 h-5 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> 到校培訓 + 專屬客服 + API</li>
+          </ul>
+          <a href="#contact" class="block text-center py-3 rounded-full gradient-cta text-white font-bold hover:opacity-90 transition shadow-lg shadow-blue-500/20">立即選用</a>
+        </div>
+      </div>
+      <!-- Government funding callout -->
+      <div class="mt-12 max-w-3xl mx-auto bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 rounded-2xl p-6 md:p-8 text-center fade-up">
+        <div class="text-3xl mb-3">🏛️</div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">政府 50 萬撥款可全額覆蓋</h3>
+        <p class="text-gray-600 text-sm leading-relaxed max-w-xl mx-auto">
+          旗艦版 2 年訂閱（$376,000）+ 平板/掃描儀（$60,000）+ 教師培訓（$40,000）= <strong class="text-gray-800">$476,000</strong>，撥款全額覆蓋。我們提供完整的撥款申請支援。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FAQ ==================== -->
+  <section class="py-20 bg-white">
+    <div class="max-w-3xl mx-auto px-6">
+      <div class="text-center mb-16 fade-up">
+        <span class="text-sm font-bold text-brand-600 bg-brand-100 px-4 py-1.5 rounded-full">常見問題</span>
+        <h2 class="text-3xl md:text-4xl font-black mt-6">校長們最關心的問題</h2>
+      </div>
+      <div class="space-y-4">
+        <details class="group bg-gray-50 rounded-2xl fade-up">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-bold text-gray-800 hover:text-brand-600 transition">
+            AI 批改準確嗎？會不會誤判學生？
+            <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="px-6 pb-6 text-gray-600 text-sm leading-relaxed">
+            我們的 AI 評分與資深老師的一致率超過 85%。更重要的是，<strong>所有 AI 結果必須經老師確認才會發佈</strong>。老師可以修改任何評分和評語，始終擁有最終決定權。AI 是助手，不是替代者。同時，系統會持續用老師的修改數據來優化準確率。
+          </div>
+        </details>
+        <details class="group bg-gray-50 rounded-2xl fade-up" style="transition-delay:0.05s">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-bold text-gray-800 hover:text-brand-600 transition">
+            學生數據安全嗎？符合 PDPO 嗎？
+            <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="px-6 pb-6 text-gray-600 text-sm leading-relaxed">
+            所有數據均存儲在 <strong>香港境內伺服器</strong>，全程 HTTPS 加密傳輸 + AES-256 加密存儲。嚴格遵守香港個人資料（私隱）條例。實施角色權限控制（老師只見自己班級）、審計日誌，並提供數據刪除功能（學生離校時）。我們的中期目標是獲得 SOC 2 Type II 認證。
+          </div>
+        </details>
+        <details class="group bg-gray-50 rounded-2xl fade-up" style="transition-delay:0.1s">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-bold text-gray-800 hover:text-brand-600 transition">
+            老師不熟悉科技，上手難嗎？
+            <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="px-6 pb-6 text-gray-600 text-sm leading-relaxed">
+            核心流程只有三步：<strong>拍照 → 等 30 秒 → 按確認</strong>。我們提供免費到校培訓（旗艦版），並配有粵語客服支援。目前試點學校中，50 歲以上老師也能在 15 分鐘內上手。
+          </div>
+        </details>
+        <details class="group bg-gray-50 rounded-2xl fade-up" style="transition-delay:0.15s">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-bold text-gray-800 hover:text-brand-600 transition">
+            評分標準是否對齊 DSE / TSA？
+            <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="px-6 pb-6 text-gray-600 text-sm leading-relaxed">
+            是的。我們與港大教育學院教授合作，確保 AI 的評分標準<strong>嚴格對齊 DSE 和 TSA 官方評分準則</strong>。同時，老師也可以自定義校本 rubric，讓評分完全符合學校的教學目標。
+          </div>
+        </details>
+        <details class="group bg-gray-50 rounded-2xl fade-up" style="transition-delay:0.2s">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-bold text-gray-800 hover:text-brand-600 transition">
+            可以用政府的 50 萬撥款購買嗎？
+            <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="px-6 pb-6 text-gray-600 text-sm leading-relaxed">
+            完全可以。我們的方案完全符合政府「AI 輔助教學」撥款的使用範圍。我們還會<strong>協助學校準備撥款申請文件</strong>，確保審批順利。已有多間學校成功用撥款購入我們的服務。
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CTA ==================== -->
+  <section id="contact" class="py-20 gradient-hero relative overflow-hidden">
+    <div class="absolute inset-0">
+      <div class="absolute top-10 left-10 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl"></div>
+      <div class="absolute bottom-10 right-10 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl"></div>
+    </div>
+    <div class="max-w-3xl mx-auto px-6 text-center relative z-10 fade-up">
+      <h2 class="text-3xl md:text-4xl font-black text-white mb-4">讓老師的時間，回到教學上</h2>
+      <p class="text-blue-200 text-lg mb-10 max-w-xl mx-auto">15 分鐘線上示範，看看智閱如何改變您學校的批改流程。</p>
+      <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-8 max-w-md mx-auto border border-white/20">
+        <form class="space-y-4">
+          <input type="text" placeholder="您的姓名" class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-blue-200/60 focus:outline-none focus:ring-2 focus:ring-white/40">
+          <input type="text" placeholder="學校名稱" class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-blue-200/60 focus:outline-none focus:ring-2 focus:ring-white/40">
+          <input type="tel" placeholder="聯繫電話" class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-blue-200/60 focus:outline-none focus:ring-2 focus:ring-white/40">
+          <input type="email" placeholder="電郵地址" class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-blue-200/60 focus:outline-none focus:ring-2 focus:ring-white/40">
+          <select class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-blue-200/60 focus:outline-none focus:ring-2 focus:ring-white/40">
+            <option value="">您的角色</option>
+            <option value="principal">校長 / 副校長</option>
+            <option value="it">IT 統籌主任</option>
+            <option value="head">科主任</option>
+            <option value="teacher">老師</option>
+            <option value="other">其他</option>
+          </select>
+          <button type="submit" class="w-full py-4 bg-white text-brand-700 font-bold rounded-xl text-lg hover:bg-blue-50 transition shadow-lg">
+            預約免費示範 →
+          </button>
+          <p class="text-blue-300/50 text-xs">提交後我們會在 1 個工作天內聯繫您</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-brand-900 text-blue-200/60 py-12">
+    <div class="max-w-6xl mx-auto px-6">
+      <div class="grid md:grid-cols-4 gap-8 mb-8">
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-8 h-8 rounded-lg gradient-cta flex items-center justify-center">
+              <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <span class="text-lg font-bold text-white">智閱</span>
+          </div>
+          <p class="text-sm leading-relaxed">專為香港中小學而設的<br>AI 批改與學情分析平台</p>
+        </div>
+        <div>
+          <h4 class="text-white font-bold mb-4 text-sm">產品</h4>
+          <ul class="space-y-2 text-sm">
+            <li><a href="#features" class="hover:text-white transition">核心功能</a></li>
+            <li><a href="#pricing" class="hover:text-white transition">訂閱方案</a></li>
+            <li><a href="#demo" class="hover:text-white transition">使用流程</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-white font-bold mb-4 text-sm">支援</h4>
+          <ul class="space-y-2 text-sm">
+            <li><a href="#" class="hover:text-white transition">幫助中心</a></li>
+            <li><a href="#" class="hover:text-white transition">到校培訓</a></li>
+            <li><a href="#" class="hover:text-white transition">撥款申請指南</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-white font-bold mb-4 text-sm">聯繫我們</h4>
+          <ul class="space-y-2 text-sm">
+            <li>📧 hello@zhiyue.ai</li>
+            <li>📞 +852 xxxx xxxx</li>
+            <li>📍 香港</li>
+          </ul>
+        </div>
+      </div>
+      <hr class="border-white/10 mb-6">
+      <div class="flex flex-col md:flex-row justify-between items-center text-xs gap-4">
+        <p>&copy; 2026 智閱科技有限公司. All rights reserved.</p>
+        <div class="flex gap-6">
+          <a href="#" class="hover:text-white transition">私隱政策</a>
+          <a href="#" class="hover:text-white transition">使用條款</a>
+          <a href="#" class="hover:text-white transition">數據安全</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== SCROLL ANIMATIONS ==================== -->
+  <script>
+    // Intersection Observer for fade-up animations
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+    // Navbar background on scroll
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        nav.classList.add('shadow-md');
+      } else {
+        nav.classList.remove('shadow-md');
+      }
+    });
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          // Close mobile menu
+          document.getElementById('mobile-menu').classList.add('hidden');
+        }
+      });
+    });
+
+    // Counter animation for stats
+    const animateCounters = () => {
+      document.querySelectorAll('.stat-number').forEach(counter => {
+        const target = parseInt(counter.textContent);
+        if (isNaN(target)) return;
+        let current = 0;
+        const increment = Math.ceil(target / 40);
+        const timer = setInterval(() => {
+          current += increment;
+          if (current >= target) {
+            current = target;
+            clearInterval(timer);
+          }
+          counter.textContent = current;
+        }, 30);
+      });
+    };
+
+    // Trigger counter animation when stats section is visible
+    const statsObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          animateCounters();
+          statsObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.5 });
+
+    const firstStat = document.querySelector('.stat-number');
+    if (firstStat) statsObserver.observe(firstStat.closest('section'));
+  </script>
+
+</body>
+</html>
